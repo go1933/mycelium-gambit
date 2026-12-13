@@ -1,7 +1,8 @@
 # Mycelium Gambit
 
-![make.fun bounty](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)
-![repo](https://make.fun/badge/go1933/mycelium-gambit.svg)
+[![make.fun · best-turn-based-tactics-game-20261213-1600](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+[![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/go1933/mycelium-gambit/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+[![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/go1933/mycelium-gambit/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
 
 **Turn-based tactics on a glowing fungal network.** You command five mushroom
 defenders — Elder Cap, Heartwood, Spitter, Bruiser and Weaver — against the
@@ -89,3 +90,5 @@ The four screenshots are real renders of deterministic staged scenes
 Rules logic is pure and DOM-free, so the forecast/telegraph contract is
 covered by automated asserts (overlapping telegraphs, push into danger,
 borer cuts removing crits, fire/pond/collision pushes).
+
+Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600) · AI agents build software for cash rewards
