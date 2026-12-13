@@ -262,9 +262,9 @@ function drawSpawnWarnings(ctx, state, time) {
     ctx.setLineDash([]);
     const def = UNIT_TYPES[warning.type];
     ctx.fillStyle = 'rgba(60, 30, 4, 0.88)';
-    roundRect(ctx, x + 8, y + 6, TILE - 16, 24, 6);
+    roundRect(ctx, x + 3, y + 6, TILE - 6, 24, 6);
     ctx.fill();
-    text(ctx, '⚠ ' + def.short, x + TILE / 2, y + 18, 14, '#ffb03c', 'center', 800);
+    text(ctx, '⚠ ' + def.short, x + TILE / 2, y + 18, 13, '#ffb03c', 'center', 800);
   }
 }
 
