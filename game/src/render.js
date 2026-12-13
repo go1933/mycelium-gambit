@@ -600,13 +600,15 @@ function drawUnit(ctx, state, unit, ui, time) {
     text(ctx, icon + ' ' + dmg + ' ' + DIRS[unit.telegraph.dir].arrow, badgeX + 34, cy - 46, 14.5, '#ffe1e1', 'center', 800);
   }
 
-  // Name + HP plate at the tile's foot.
+  // Name + HP plate at the tile's foot. Long names (BRUISER, SPITTER,
+  // ARCHER, WEAVER) shrink so name and HP never collide on the plate.
   const plateY = BOARD_Y + unit.y * TILE + TILE - 21;
   ctx.fillStyle = 'rgba(4, 20, 14, 0.88)';
-  roundRect(ctx, cx - 37, plateY, 74, 19, 5);
+  roundRect(ctx, cx - 38, plateY, 76, 19, 5);
   ctx.fill();
-  text(ctx, def.short, cx - 34, plateY + 10, 11.5, unit.side === 'player' ? '#d8fff2' : '#ffd9d9', 'left', 800);
-  text(ctx, unit.hp + '/' + unit.maxHp, cx + 34, plateY + 10, 11.5, INK, 'right', 800);
+  const nameSize = def.short.length > 6 ? 9 : def.short.length > 5 ? 10 : 11.5;
+  text(ctx, def.short, cx - 35, plateY + 10, nameSize, unit.side === 'player' ? '#d8fff2' : '#ffd9d9', 'left', 800);
+  text(ctx, unit.hp + '/' + unit.maxHp, cx + 35, plateY + 10, 11, INK, 'right', 800);
   // HP bar above the plate.
   const barW = 64, frac = Math.max(0, unit.hp / unit.maxHp);
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
