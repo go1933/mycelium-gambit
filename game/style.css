@@ -1,0 +1,23 @@
+/* Mycelium Gambit — full-window letterboxed canvas, forest-dark page. */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #06150f;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  display: block;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
