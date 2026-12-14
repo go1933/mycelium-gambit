@@ -48,7 +48,8 @@ function coverScene() {
   state.turn = 3;
   state.nutrients = 4;
   state.bloom = 4;
-  grow(state, [[5, 3], [5, 4], [5, 5], [6, 4], [1, 2], [4, 2]]);
+  grow(state, [[5, 3], [5, 4], [5, 5], [6, 4], [1, 2], [4, 2], [3, 3], [3, 4], [4, 3], [6, 5], [5, 6], [5, 7], [4, 5], [2, 5], [2, 6], [3, 6]]);
+  state.tiles[2][8].fire = true;
   place(state, 'elder', 2, 3);
   place(state, 'heartwood', 1, 4, 11);
   const bruiser = place(state, 'bruiser', 4, 4);
@@ -59,7 +60,8 @@ function coverScene() {
   addEnemy(state, 'archer', 9, 4, 5, { kind: 'shot', dir: 'left' });
   addEnemy(state, 'borer', 0, 2, 7, { kind: 'cut', dir: 'right' });
   state.spawnWarnings = [{ type: 'mite', x: 9, y: 3 }, { type: 'mite', x: 8, y: 5 }];
-  state.log = ['Turn 3 — the network crits when you fight on the glow.'];
+  state.log = ['Turn 3 — crit + chain kill = GAMBIT: refund 1 AP.'];
+  state.gambits = 1;
   const ui = baseUi();
   ui.selectedId = bruiser.id;
   ui.forecastId = mite.id;
@@ -75,7 +77,7 @@ function telegraphScene() {
   state.turn = 4;
   state.nutrients = 5;
   state.bloom = 3;
-  grow(state, [[5, 3], [5, 4], [5, 5], [6, 4], [6, 3], [1, 2], [4, 2], [4, 5]]);
+  grow(state, [[5, 3], [5, 4], [5, 5], [6, 4], [6, 3], [1, 2], [4, 2], [4, 5], [3, 3], [3, 4], [2, 5], [3, 6], [4, 6], [5, 6], [5, 7]]);
   state.tiles[5][7].fire = true;
   state.tiles[5][8].scorchedUntil = 6;
   place(state, 'elder', 2, 3);
@@ -110,7 +112,7 @@ function bloomScene() {
   state.turn = 6;
   state.nutrients = 6;
   state.bloom = 6;
-  grow(state, [[4, 2], [3, 1], [2, 1], [2, 0], [3, 0], [1, 2]]);
+  grow(state, [[4, 2], [3, 1], [2, 1], [2, 0], [3, 0], [1, 2], [3, 3], [3, 4], [2, 4], [4, 4], [5, 5], [5, 6], [5, 7], [6, 4]]);
   place(state, 'elder', 4, 3, 8);
   place(state, 'heartwood', 1, 4, 9);
   place(state, 'bruiser', 5, 4, 6);
@@ -147,8 +149,10 @@ function victoryScene() {
   state.nutrients = 7;
   state.bloom = 2;
   state.neutralized = 11;
+  state.gambits = 3;
   grow(state, [[5, 3], [5, 4], [5, 5], [6, 4], [4, 2], [3, 1], [2, 1], [2, 0], [3, 0],
-    [6, 3], [7, 3], [4, 5], [6, 5], [1, 2], [5, 6], [5, 7], [6, 7]]);
+    [6, 3], [7, 3], [4, 5], [6, 5], [1, 2], [5, 6], [5, 7], [6, 7], [3, 3], [3, 4],
+    [2, 5], [3, 5], [3, 6], [4, 6], [7, 4], [8, 4], [8, 5], [7, 6], [7, 7], [8, 7]]);
   place(state, 'elder', 3, 3, 8);
   place(state, 'heartwood', 1, 4, 10);
   place(state, 'bruiser', 5, 4, 7);

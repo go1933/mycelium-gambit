@@ -61,7 +61,7 @@ function roundRect(ctx, x, y, w, h, r) {
 function drawTileBase(ctx, state, tile, time) {
   const x = BOARD_X + tile.x * TILE, y = BOARD_Y + tile.y * TILE;
   const checker = (tile.x + tile.y) % 2 === 0;
-  ctx.fillStyle = checker ? '#173d2c' : '#123325';
+  ctx.fillStyle = checker ? '#1e5236' : '#17402a';
   ctx.fillRect(x, y, TILE, TILE);
 
   if (tile.scorchedUntil > state.turn && !tile.network) {
@@ -76,7 +76,7 @@ function drawTileBase(ctx, state, tile, time) {
   }
 
   if (tile.terrain === 'pond') {
-    ctx.fillStyle = '#14506e';
+    ctx.fillStyle = '#17688f';
     roundRect(ctx, x + 4, y + 6, TILE - 8, TILE - 12, 16);
     ctx.fill();
     ctx.strokeStyle = 'rgba(140, 220, 255, 0.75)';
@@ -115,7 +115,7 @@ function drawTileBase(ctx, state, tile, time) {
   }
 
   // Grass tufts and spores, seeded per tile so frames never shimmer.
-  ctx.strokeStyle = 'rgba(110, 220, 160, 0.35)';
+  ctx.strokeStyle = 'rgba(130, 245, 180, 0.55)';
   ctx.lineWidth = 2;
   for (let i = 0; i < 3; i++) {
     const gx = x + 10 + hash01(tile.x * 31 + tile.y * 57 + i * 7) * (TILE - 20);
@@ -199,11 +199,11 @@ function drawNetwork(ctx, state, time) {
       if (!tile.network) continue;
       const x = BOARD_X + tile.x * TILE, y = BOARD_Y + tile.y * TILE;
       const isLive = connected.has(tileKey(tile.x, tile.y));
-      ctx.fillStyle = isLive ? 'rgba(46, 230, 190, 0.20)' : 'rgba(90, 140, 130, 0.16)';
+      ctx.fillStyle = isLive ? 'rgba(46, 230, 190, 0.34)' : 'rgba(90, 140, 130, 0.16)';
       ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
       const { cx, cy } = tileCenter(tile.x, tile.y);
       ctx.strokeStyle = isLive ? GLOW : '#5f8a80';
-      ctx.lineWidth = isLive ? 4 : 3;
+      ctx.lineWidth = isLive ? 7 : 3;
       ctx.lineCap = 'round';
       for (const name of ['right', 'down', 'left', 'up']) {
         const nx = tile.x + DIRS[name].x, ny = tile.y + DIRS[name].y;
@@ -234,7 +234,7 @@ function drawDanger(ctx, state) {
     const x = BOARD_X + spot.x * TILE, y = BOARD_Y + spot.y * TILE;
     ctx.save();
     ctx.beginPath(); ctx.rect(x + 2, y + 2, TILE - 4, TILE - 4); ctx.clip();
-    ctx.fillStyle = 'rgba(255, 45, 45, 0.16)';
+    ctx.fillStyle = 'rgba(255, 45, 45, 0.26)';
     ctx.fillRect(x, y, TILE, TILE);
     ctx.strokeStyle = 'rgba(255, 70, 70, 0.75)';
     ctx.lineWidth = 4;
@@ -580,8 +580,13 @@ function drawUnit(ctx, state, unit, ui, time) {
     ctx.stroke();
   }
 
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.14, 1.14);
+  ctx.translate(-cx, -cy);
   if (unit.side === 'player') drawMushroom(ctx, unit, cx, cy - 4, time);
   else drawEmber(ctx, unit, cx, cy - 4, time);
+  ctx.restore();
 
   if (unit.blocking) {
     text(ctx, '🛡', cx + 27, cy - 24, 20, '#bdf3ff', 'center', 800);
@@ -692,6 +697,13 @@ function drawForecastCard(ctx, state, attacker, defender, y) {
     ctx.fill();
     text(ctx, '☠ LETHAL', PANEL_X + PANEL_W - 74, y + 114, 16, '#ffffff', 'center', 900);
   }
+  if (forecast.gambit) {
+    ctx.fillStyle = GOLD;
+    roundRect(ctx, PANEL_X + PANEL_W - 156, y + 134, 148, 30, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#8a6d1f'; ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, 'GAMBIT +1 AP', PANEL_X + PANEL_W - 82, y + 150, 16, '#241a02', 'center', 900);
+  }
   const sign = v => (v > 0 ? '+' + v : String(v));
   const lines = [
     ['Base damage', String(forecast.base), INK],
@@ -769,8 +781,9 @@ function drawPushCard(ctx, state, enemy, preview, y) {
 
 function drawScoreCard(ctx, state, y) {
   const score = scoreGame(state);
+  const cardH = 76 + score.lines.length * 24 + 58;
   ctx.fillStyle = PANEL_BG;
-  roundRect(ctx, PANEL_X, y, PANEL_W, 272, 10);
+  roundRect(ctx, PANEL_X, y, PANEL_W, cardH, 10);
   ctx.fill();
   ctx.strokeStyle = score.won ? GOLD : DANGER; ctx.lineWidth = 3; ctx.stroke();
   text(ctx, score.won ? '☀ VICTORY' : '☠ DEFEAT', PANEL_X + PANEL_W / 2, y + 34, 36, score.won ? GOLD : DANGER, 'center', 900);
@@ -784,12 +797,12 @@ function drawScoreCard(ctx, state, y) {
   ctx.beginPath(); ctx.moveTo(PANEL_X + 24, totalY - 16); ctx.lineTo(PANEL_X + PANEL_W - 24, totalY - 16); ctx.stroke();
   text(ctx, 'SCORE', PANEL_X + 24, totalY + 8, 22, GOLD, 'left', 900);
   text(ctx, String(score.total), PANEL_X + PANEL_W - 24, totalY + 8, 30, GOLD, 'right', 900);
-  return y + 272;
+  return y + cardH;
 }
 
 function drawTutorial(ctx, y) {
   const steps = [
-    ['1', 'MOVE on the network', 'Glowing tiles = +2 crit damage'],
+    ['1', 'MOVE & GAMBIT on the network', 'Crit + chain kill = GAMBIT, refund 1 AP'],
     ['2', 'PUSH enemies', 'Shove them out of their telegraphs'],
     ['3', 'BLOOM to grow & heal', 'Fill the meter with good deeds'],
   ];
@@ -854,7 +867,7 @@ function drawBottomBar(ctx, state, ui, buttons) {
     ctx.beginPath(); ctx.arc(288 + i * 20, y + 16, 7, 0, Math.PI * 2); ctx.fill();
   }
   text(ctx, state.bloom + '/6', 416, y + 16, 16, DIM, 'left', 700);
-  text(ctx, 'Nodes ' + nodes + '/4   Neutralized ' + state.neutralized, 486, y + 16, 16, DIM, 'left', 700);
+  text(ctx, 'Nodes ' + nodes + '/4  Kills ' + state.neutralized + '  Gambits ' + (state.gambits || 0), 486, y + 16, 16, DIM, 'left', 700);
   text(ctx, 'Click select/move/attack · Tab cycle · Space end turn', 760, y + 16, 14.5, DIM, 'left', 600);
   const small = [
     { id: 'mute', label: ui.muted ? '🔇 M' : '🔊 M' },
@@ -880,10 +893,10 @@ export function render(ctx, state, ui, time) {
   grad.addColorStop(1, '#06150f');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 110; i++) {
     const sx = hash01(i * 13) * VIEW_W;
     const sy = (hash01(i * 29) * VIEW_H + time / 90 * (0.4 + hash01(i))) % VIEW_H;
-    ctx.fillStyle = 'rgba(140, 255, 210, ' + (0.10 + hash01(i * 7) * 0.22) + ')';
+    ctx.fillStyle = 'rgba(140, 255, 210, ' + (0.14 + hash01(i * 7) * 0.30) + ')';
     ctx.beginPath(); ctx.arc(sx, sy, 1.6 + hash01(i * 3) * 2.2, 0, Math.PI * 2); ctx.fill();
   }
 

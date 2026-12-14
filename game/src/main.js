@@ -75,6 +75,7 @@ const FLOATER_STYLE = {
   harvest: ['#ffd94d', t => '+' + (t.match(/\+(\d+)/) || [])[1] + '◆'],
   spawn: ['#ffb03c', t => t || '!'],
   trap: ['#c99aff', () => 'TRAP -3'],
+  gambit: ['#ffd94d', () => 'GAMBIT +1 AP'],
 };
 
 function applyEvents(events) {

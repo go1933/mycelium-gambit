@@ -88,6 +88,7 @@ export function makeUnit(type, x, y, id) {
     hp: def.hp, maxHp: def.hp,
     ap: def.side === 'player' ? 2 : 0,
     blocking: false,
+    gambitUsed: false, // one Gambit AP refund per defender per turn
     telegraph: null, // enemies: { kind: 'bite'|'shot'|'cut', dir: 'up'|... }
     bornTurn: 0,
   };

@@ -28,6 +28,7 @@ export function newGame() {
     bloomEventsThisTurn: [],
     grownThisTurn: false,
     neutralized: 0,
+    gambits: 0,
     turnsSurvived: 0,
     spawnQueue: [],
     spawnWarnings: [],
@@ -136,6 +137,10 @@ export function forecastDamage(state, attacker, defender) {
     flanked, capped: Math.max(0, triangle) + crit + chain > BONUS_CAP,
     total,
     lethal: total >= defender.hp,
+    // The Gambit: a lethal hit that is BOTH a network crit and a chain
+    // refunds 1 AP (once per defender per turn). The forecast promises it,
+    // resolution pays it — same function, no surprises.
+    gambit: total >= defender.hp && crit > 0 && chain > 0 && !attacker.gambitUsed,
   };
 }
 
@@ -189,6 +194,14 @@ export function attackUnit(state, attacker, defender) {
   attacker.ap -= 1;
   events.push({ kind: 'attack', unitId: attacker.id, x: defender.x, y: defender.y, forecast });
   dealDamage(state, events, defender, forecast.total, 'forecast ' + forecast.total);
+  if (forecast.gambit && defender.hp <= 0) {
+    attacker.gambitUsed = true;
+    attacker.ap = Math.min(2, attacker.ap + 1);
+    state.gambits = (state.gambits || 0) + 1;
+    note(state, events, 'gambit', attacker.x, attacker.y,
+      'GAMBIT! ' + UNIT_TYPES[attacker.type].name +
+      ' crit-chained the kill and regains 1 AP.');
+  }
   if (forecast.crit > 0) gainBloom(state, events, 'crit', attacker.x, attacker.y);
   if (forecast.chain > 0) gainBloom(state, events, 'chain', defender.x, defender.y);
   checkGameEnd(state, events);
@@ -495,6 +508,7 @@ export function beginNextTurn(state) {
   for (const ally of livingUnits(state, 'player')) {
     ally.ap = 2;
     ally.blocking = false;
+    ally.gambitUsed = false;
   }
   state.grownThisTurn = false;
   state.bloomGainedThisTurn = 0;
@@ -536,6 +550,7 @@ export function scoreGame(state) {
       ['Colony HP x10', others * 10],
       ['Connected nodes x100', connectedNodes(state).length * 100],
       ['Enemies neutralized x75', state.neutralized * 75],
+      ['Gambits landed x100', (state.gambits || 0) * 100],
     ];
     return { won: true, lines, total: lines.reduce((s, [, v]) => s + v, 0) };
   }

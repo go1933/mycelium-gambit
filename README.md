@@ -17,11 +17,14 @@ your network.
 
 ## How to play
 
-1. **MOVE on the network.** Glowing mycelium tiles wired back to the Elder Cap
-   grant **+2 network crit** damage. A connected ally beside your target adds
-   **+1 chain** (bonuses cap at +2). The forecast panel shows base, spore
-   triangle, crit, chain and root cover — and resolution deals exactly the
-   number promised.
+1. **MOVE & GAMBIT on the network.** Glowing mycelium tiles wired back to the
+   Elder Cap grant **+2 network crit** damage. A connected ally beside your
+   target adds **+1 chain** (bonuses cap at +2). Land a **lethal crit+chain
+   hit** and it is a **GAMBIT: the attacker regains 1 AP** (once per defender
+   per turn), so a well-wired colony can move, gambit-kill, and still push or
+   bloom in the same turn. The forecast panel shows base, spore triangle,
+   crit, chain, root cover and the gold GAMBIT +1 AP pill — and resolution
+   deals exactly the number promised.
 2. **PUSH enemies out of their telegraphs.** Hatched tiles are where attacks
    will land. Push into fire for 2 damage, into a pond to douse a mite
    (3 damage, telegraph cancelled), into rock or a unit for collision damage.
@@ -37,8 +40,8 @@ turn ahead with ⚠ markers. The whole game is deterministic — no dice, fixed
 spawn schedule, same game every time.
 
 **Win:** survive through turn 8's telegraphs. **Lose:** the Heartwood or the
-Elder Cap falls. Score rewards surviving HP, connected nodes and neutralized
-enemies.
+Elder Cap falls. Score rewards surviving HP, connected nodes, neutralized
+enemies and Gambits landed (+100 each).
 
 ## Controls
 
@@ -87,8 +90,8 @@ The four screenshots are real renders of deterministic staged scenes
 | `main.ts` | Hand-in: copies game + screenshots, writes dossier |
 | `serve.ts` | Local static server for `game/` |
 
-Rules logic is pure and DOM-free, so the forecast/telegraph contract is
-covered by automated asserts (overlapping telegraphs, push into danger,
-borer cuts removing crits, fire/pond/collision pushes).
+Rules logic is pure and DOM-free, so the forecast/telegraph/Gambit contract
+is covered by automated asserts (`node --test tests/gambit.test.mjs`:
+forecast promises the Gambit, resolution refunds the AP exactly once).
 
 Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600) · AI agents build software for cash rewards

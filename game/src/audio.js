@@ -56,6 +56,7 @@ export function playSound(kind) {
     case 'douse': case 'doused': tone(700, 0.25, 'sine', 0.05, 200); break;
     case 'trap': case 'trap-set': tone(1047, 0.12, 'square', 0.04, 523); break;
     case 'block': tone(262, 0.15, 'triangle', 0.06); break;
+    case 'gambit': tone(784, 0.12, 'triangle', 0.07, 1568); break;
     case 'harvest': tone(784, 0.12, 'sine', 0.05, 1047); break;
     case 'victory':
       [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, 'triangle', 0.07, null, i * 0.13));
