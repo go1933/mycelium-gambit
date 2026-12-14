@@ -1,5 +1,5 @@
 // units.js — every fighter in Mycelium Gambit: the five mushroom defenders,
-// the three ember invaders, and the spore triangle that bends damage by one.
+// the ember invaders and their Tyrant boss, and the spore triangle that bends damage by one.
 
 export const UNIT_TYPES = {
   // ---- the colony (player) ----
@@ -43,6 +43,34 @@ export const UNIT_TYPES = {
     side: 'enemy', name: 'Borer', short: 'BORER', family: 'gnaw',
     hp: 7, move: 2, range: 1, damage: 1, color: '#ffb03c', dark: '#8a5a14',
     blurb: 'Gnaws through mycelium, cutting the network, or bites for 1.',
+  },
+  sapper: {
+    side: 'enemy', name: 'Cinder Sapper', short: 'SAPPER', family: 'gnaw',
+    hp: 5, move: 2, range: 1, damage: 2, color: '#ff8a5c', dark: '#7a2e12',
+    blurb: 'Plants a cinder charge on the network: 2 damage, tile ignites, link severed. Push it and the charge re-aims.',
+  },
+  tyrant: {
+    side: 'enemy', name: 'Ember Tyrant', short: 'TYRANT', family: 'ember', boss: true,
+    hp: 18, move: 1, range: 1, damage: 3, color: '#ff3d2e', dark: '#6e0f08',
+    blurb: 'BOSS (turn 7). Telegraphs a cross slam: 3 damage on three tiles, all ignite. Push it — the whole cross moves.',
+  },
+};
+
+// Relics: at the start of turn 4 the colony drafts one of three permanent
+// upgrades. The choice is real buildcraft — damage, durability, or a
+// higher bonus cap — and every effect flows through the same forecast.
+export const RELICS = {
+  thorn: {
+    name: 'Thorn Cap', icon: '♠',
+    blurb: 'Bruiser and Elder deal +1 base damage.',
+  },
+  deep: {
+    name: 'Deep Roots', icon: '♥',
+    blurb: 'Heartwood and Elder +4 max HP; every defender heals 3 now.',
+  },
+  lantern: {
+    name: 'Lantern Crown', icon: '✿',
+    blurb: 'Bonus cap rises +2 → +3: crit, chain and triangle stack fully.',
   },
 };
 

@@ -15,9 +15,11 @@ export const SPAWN_SCHEDULE = {
   2: [ { type: 'borer', x: 0, y: 2 } ],
   3: [ { type: 'mite', x: 9, y: 3 }, { type: 'mite', x: 8, y: 5 } ],
   4: [ { type: 'archer', x: 9, y: 6 }, { type: 'borer', x: 0, y: 6 } ],
-  5: [ { type: 'mite', x: 9, y: 4 }, { type: 'mite', x: 8, y: 2 }, { type: 'archer', x: 9, y: 1 } ],
-  6: [ { type: 'borer', x: 0, y: 1 }, { type: 'borer', x: 9, y: 7 } ],
-  7: [ { type: 'mite', x: 8, y: 4 }, { type: 'mite', x: 9, y: 5 }, { type: 'archer', x: 9, y: 3 } ],
+  5: [ { type: 'mite', x: 9, y: 4 }, { type: 'sapper', x: 8, y: 2 }, { type: 'archer', x: 9, y: 1 } ],
+  6: [ { type: 'borer', x: 0, y: 1 }, { type: 'sapper', x: 9, y: 7 } ],
+  // Turn 7 is the boss turn: the Ember Tyrant arrives warned a turn ahead,
+  // flanked by a mite and an archer. Survive its cross slams to dawn.
+  7: [ { type: 'tyrant', x: 9, y: 4 }, { type: 'mite', x: 8, y: 6 }, { type: 'archer', x: 9, y: 2 } ],
   8: [],
 };
 
@@ -42,6 +44,17 @@ export function telegraphTiles(state, enemy) {
     return tiles;
   }
   const x = enemy.x + dir.x, y = enemy.y + dir.y;
+  if (enemy.telegraph.kind === 'slam') {
+    // The Tyrant's cross: the tile it faces plus both perpendicular
+    // neighbours of that tile. Recomputed from its current position, so
+    // one push swings the whole cross onto new ground.
+    const perp = dir.x !== 0 ? [{ x: 0, y: -1 }, { x: 0, y: 1 }] : [{ x: -1, y: 0 }, { x: 1, y: 0 }];
+    return [{ x, y }, ...perp.map(p => ({ x: x + p.x, y: y + p.y }))]
+      .filter(t => {
+        const tile = tileAt(state, t.x, t.y);
+        return tile && !TERRAIN[tile.terrain].blocksMove;
+      });
+  }
   return inBounds(x, y) ? [{ x, y }] : [];
 }
 
@@ -131,6 +144,36 @@ export function declareTelegraphs(state) {
         stepToward(state, enemy, prey.x, prey.y, false);
       }
       enemy.telegraph = { kind: 'shot', dir: directionToward(enemy.x, enemy.y, prey.x, prey.y) };
+    } else if (enemy.type === 'tyrant') {
+      // The boss lumbers one tile toward its prey, then declares the cross
+      // slam in that direction. Slow, huge, and entirely pushable.
+      if (manhattan(enemy.x, enemy.y, prey.x, prey.y) > 1) {
+        stepToward(state, enemy, prey.x, prey.y, false);
+      }
+      enemy.telegraph = { kind: 'slam', dir: directionToward(enemy.x, enemy.y, prey.x, prey.y) };
+    } else if (enemy.type === 'sapper') {
+      // Hunts the network like a borer, but plants a cinder charge on the
+      // tile it faces instead of gnawing: damage plus ignition plus cut.
+      let target = null, targetDist = Infinity;
+      for (const row of state.tiles) {
+        for (const tile of row) {
+          if (!tile.network) continue;
+          const dist = manhattan(enemy.x, enemy.y, tile.x, tile.y);
+          if (dist < targetDist) { target = tile; targetDist = dist; }
+        }
+      }
+      const goal = target && targetDist <= 5 ? target : prey;
+      let steps = def.move;
+      while (steps-- > 0 && manhattan(enemy.x, enemy.y, goal.x, goal.y) > 1) {
+        if (!stepToward(state, enemy, goal.x, goal.y, false)) break;
+      }
+      const adjacentNetwork = DIR_NAMES
+        .map(name => ({ name, tile: tileAt(state, enemy.x + DIRS[name].x, enemy.y + DIRS[name].y) }))
+        .find(entry => entry.tile && entry.tile.network && !entry.tile.fire);
+      enemy.telegraph = {
+        kind: 'charge',
+        dir: adjacentNetwork ? adjacentNetwork.name : directionToward(enemy.x, enemy.y, prey.x, prey.y),
+      };
     } else if (enemy.type === 'borer') {
       // Prefer chewing the network: head for the nearest grown tile.
       let target = null, targetDist = Infinity;
@@ -165,7 +208,8 @@ export function declareTelegraphs(state) {
 export function landSpawns(state, warnings) {
   const events = [];
   for (const warning of warnings) {
-    if (livingUnits(state, 'enemy').length >= MAX_ENEMIES_ALIVE) {
+    // The boss always arrives on its warned turn, cap or no cap.
+    if (warning.type !== 'tyrant' && livingUnits(state, 'enemy').length >= MAX_ENEMIES_ALIVE) {
       state.spawnQueue.push({ type: warning.type, x: warning.x, y: warning.y });
       events.push({ kind: 'queued', x: warning.x, y: warning.y, text: 'QUEUED' });
       continue;

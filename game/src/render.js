@@ -5,7 +5,7 @@
 // rectangles it drew so input.js can hit-test them.
 
 import { BOARD_H, BOARD_W, DIRS, TERRAIN, connectedNetwork, connectedNodes, tileAt, tileKey } from './board.js';
-import { UNIT_TYPES, triangleHint } from './units.js';
+import { RELICS, UNIT_TYPES, triangleHint } from './units.js';
 import { attackRangeTiles, bloomTiles, forecastDamage, reachableTiles, scoreGame } from './rules.js';
 import { dangerZone } from './enemy.js';
 
@@ -523,6 +523,58 @@ function drawEmber(ctx, unit, cx, cy, time) {
     ctx.moveTo(bowX + (lookX < 0 ? -13 : 13), cy - 14);
     ctx.lineTo(bowX + (lookX < 0 ? -13 : 13), cy + 18);
     ctx.stroke();
+  } else if (unit.type === 'tyrant') {
+    // BOSS: a horned magma colossus with a cracked, glowing core.
+    ctx.fillStyle = def.color;
+    ctx.strokeStyle = def.dark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 30, cy + 30);
+    ctx.quadraticCurveTo(cx - 36, cy - 18, cx - 14, cy - 30);
+    ctx.lineTo(cx + 14, cy - 30);
+    ctx.quadraticCurveTo(cx + 36, cy - 18, cx + 30, cy + 30);
+    ctx.quadraticCurveTo(cx, cy + 38, cx - 30, cy + 30);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Horns
+    ctx.fillStyle = '#f3ead2';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 14, cy - 28);
+      ctx.quadraticCurveTo(cx + side * 34, cy - 44, cx + side * 38, cy - 26);
+      ctx.quadraticCurveTo(cx + side * 26, cy - 22, cx + side * 18, cy - 18);
+      ctx.closePath(); ctx.fill();
+    }
+    // Crown flame + molten core
+    ctx.fillStyle = '#ffd94d';
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - 30);
+    ctx.quadraticCurveTo(cx, cy - 52, cx + 9, cy - 30);
+    ctx.quadraticCurveTo(cx, cy - 24, cx - 8, cy - 30);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath(); ctx.arc(cx, cy + 14, 10 + Math.sin(time / 180) * 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#8a1f08'; ctx.lineWidth = 3; ctx.stroke();
+    drawEyes(ctx, cx, cy - 10, lookX, true);
+    ctx.fillStyle = '#4a0d04';
+    ctx.beginPath(); ctx.arc(cx, cy + 2, 8, 0, Math.PI); ctx.fill();
+  } else if (unit.type === 'sapper') {
+    // A hunched cinder carrier with a sparking charge on its back.
+    ctx.fillStyle = def.color;
+    ctx.strokeStyle = def.dark;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 8, 23, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3a3a3a';
+    roundRect(ctx, cx - 13, cy - 30, 26, 22, 6); ctx.fill();
+    ctx.strokeStyle = '#ffb03c'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 30); ctx.quadraticCurveTo(cx + 8, cy - 42, cx + 15, cy - 38);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd94d';
+    ctx.beginPath(); ctx.arc(cx + 16, cy - 38, 4.5 + Math.sin(time / 90) * 1.2, 0, Math.PI * 2); ctx.fill();
+    text(ctx, '✹', cx, cy - 19, 16, '#ffb03c', 'center', 900);
+    drawEyes(ctx, cx, cy + 2, lookX, true);
+    ctx.fillStyle = '#5c1f08';
+    ctx.beginPath(); ctx.arc(cx, cy + 15, 5.5, 0, Math.PI); ctx.fill();
   } else { // borer
     // Amber beetle with gnawing mandibles.
     ctx.fillStyle = def.color;
@@ -582,7 +634,8 @@ function drawUnit(ctx, state, unit, ui, time) {
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(1.14, 1.14);
+  const unitScale = def.boss ? 1.34 : 1.14;
+  ctx.scale(unitScale, unitScale);
   ctx.translate(-cx, -cy);
   if (unit.side === 'player') drawMushroom(ctx, unit, cx, cy - 4, time);
   else drawEmber(ctx, unit, cx, cy - 4, time);
@@ -595,8 +648,9 @@ function drawUnit(ctx, state, unit, ui, time) {
   // Telegraph badge: icon + damage + direction arrow above the enemy.
   if (unit.telegraph) {
     const kind = unit.telegraph.kind;
-    const icon = kind === 'bite' ? (unit.type === 'mite' ? '🔥' : '🦷') : kind === 'shot' ? '🏹' : '✂';
-    const dmg = kind === 'cut' ? 'CUT' : String(def.damage);
+    const icon = kind === 'slam' ? '💥' : kind === 'charge' ? '🧨'
+      : kind === 'bite' ? (unit.type === 'mite' ? '🔥' : '🦷') : kind === 'shot' ? '🏹' : '✂';
+    const dmg = kind === 'cut' ? 'CUT' : kind === 'slam' ? '3×3' : String(def.damage);
     ctx.fillStyle = 'rgba(90, 8, 8, 0.92)';
     const badgeX = Math.max(BOARD_X + 2, Math.min(cx - 34, BOARD_X + BOARD_W * TILE - 70));
     roundRect(ctx, badgeX, cy - 58, 68, 24, 7);
@@ -651,9 +705,15 @@ function drawBanner(ctx, state, ui) {
 
 function drawTurnStrip(ctx, state, ui) {
   const y = BOARD_Y;
+  const boss = state.units.find(u => u.type === 'tyrant' && u.hp > 0) || null;
+  const stripH = boss ? 104 : 66;
   ctx.fillStyle = PANEL_BG;
-  roundRect(ctx, PANEL_X, y, PANEL_W, 66, 10);
+  roundRect(ctx, PANEL_X, y, PANEL_W, stripH, 10);
   ctx.fill();
+  if (boss) {
+    ctx.strokeStyle = DANGER; ctx.lineWidth = 2.5;
+    roundRect(ctx, PANEL_X, y, PANEL_W, stripH, 10); ctx.stroke();
+  }
   text(ctx, 'TURN ORDER', PANEL_X + 12, y + 14, 13, DIM, 'left', 800);
   text(ctx, 'colony → ember host', PANEL_X + PANEL_W - 12, y + 14, 12, DIM, 'right', 600);
   const order = [
@@ -677,6 +737,16 @@ function drawTurnStrip(ctx, state, ui) {
     ctx.fillStyle = frac > 0.5 ? '#53ff8a' : frac > 0.25 ? '#ffb03c' : '#ff4d4d';
     ctx.fillRect(cx - 13, cy + 12, 26 * frac, 4);
   });
+  if (boss) {
+    const barY = y + 72;
+    text(ctx, '♛ EMBER TYRANT — BOSS', PANEL_X + 12, barY + 8, 16, '#ff8a7a', 'left', 900);
+    text(ctx, boss.hp + '/' + boss.maxHp + ' HP', PANEL_X + PANEL_W - 12, barY + 8, 16, INK, 'right', 900);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    roundRect(ctx, PANEL_X + 12, barY + 18, PANEL_W - 24, 10, 5); ctx.fill();
+    ctx.fillStyle = '#ff3d2e';
+    roundRect(ctx, PANEL_X + 12, barY + 18, (PANEL_W - 24) * Math.max(0, boss.hp / boss.maxHp), 10, 5); ctx.fill();
+  }
+  return stripH;
 }
 
 function drawForecastCard(ctx, state, attacker, defender, y) {
@@ -706,13 +776,13 @@ function drawForecastCard(ctx, state, attacker, defender, y) {
   }
   const sign = v => (v > 0 ? '+' + v : String(v));
   const lines = [
-    ['Base damage', String(forecast.base), INK],
+    ['Base damage' + (state.relic === 'thorn' && (attacker.type === 'bruiser' || attacker.type === 'elder') ? ' (Thorn Cap +1)' : ''), String(forecast.base), INK],
     ['Spore triangle (' + aDef.family + ' vs ' + dDef.family + ')', sign(forecast.triangle), forecast.triangle > 0 ? '#53ff8a' : forecast.triangle < 0 ? DANGER : DIM],
     ['Network crit (on the glow)', forecast.crit ? '+' + forecast.crit : '—', forecast.crit ? GLOW : DIM],
     ['Chain (connected ally beside foe)', forecast.chain ? '+' + forecast.chain : '—', forecast.chain ? GLOW : DIM],
     ['Root cover vs ranged' + (forecast.flanked ? ' (flanked!)' : ''), forecast.cover ? String(forecast.cover) : '—', forecast.cover ? DANGER : DIM],
   ];
-  if (forecast.capped) lines.push(['Bonus cap', 'max +2', '#ffb03c']);
+  if (forecast.capped) lines.push(['Bonus cap' + (state.relic === 'lantern' ? ' (Lantern Crown)' : ''), 'max +' + forecast.bonusCap, '#ffb03c']);
   lines.forEach(([label, value, color], i) => {
     const ly = y + 74 + i * 19;
     text(ctx, label, PANEL_X + 14, ly, 15.5, DIM, 'left', 600);
@@ -768,7 +838,8 @@ function drawPushCard(ctx, state, enemy, preview, y) {
   text(ctx, 'Shove ' + UNIT_TYPES[enemy.type].name + ' ' + preview.dirName, PANEL_X + 14, y + 44, 22, INK, 'left', 900);
   const outcome = preview.blocked ? 'Blocked! Collision: both take 1.'
     : preview.intoFire ? 'Into fire: 2 damage, tile scorches.'
-    : preview.intoPond && enemy.type === 'mite' ? 'Into pond: 3 damage, telegraph cancelled!'
+    : preview.intoPond && (enemy.type === 'mite' || enemy.type === 'sapper') ? 'Into pond: 3 damage, telegraph cancelled!'
+    : preview.intoPond && enemy.type === 'tyrant' ? 'Into pond: 2 scald damage — slam still falls!'
     : preview.intoPond ? 'Into pond: no damage, telegraph moves.'
     : preview.intoTrap ? 'Onto spore trap: 3 damage!'
     : 'Its telegraph re-aims from the new tile.';
@@ -800,11 +871,32 @@ function drawScoreCard(ctx, state, y) {
   return y + cardH;
 }
 
+function drawRelicChoice(ctx, state, y, buttons) {
+  const cardH = 196;
+  ctx.fillStyle = 'rgba(38, 28, 6, 0.96)';
+  roundRect(ctx, PANEL_X, y, PANEL_W, cardH, 10);
+  ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, '✿ DRAFT A RELIC — permanent upgrade', PANEL_X + PANEL_W / 2, y + 20, 18, GOLD, 'center', 900);
+  state.relicChoice.forEach((relicId, i) => {
+    const relic = RELICS[relicId];
+    const by = y + 40 + i * 52;
+    ctx.fillStyle = 'rgba(255, 217, 77, 0.14)';
+    roundRect(ctx, PANEL_X + 12, by, PANEL_W - 24, 46, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 217, 77, 0.65)'; ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, (i + 1) + '  ' + relic.icon + ' ' + relic.name, PANEL_X + 24, by + 15, 18, INK, 'left', 900);
+    text(ctx, relic.blurb, PANEL_X + 24, by + 34, 14, DIM, 'left', 600);
+    buttons.push({ id: 'relic:' + relicId, x: PANEL_X + 12, y: by, w: PANEL_W - 24, h: 46, enabled: true });
+  });
+  return y + cardH;
+}
+
 function drawTutorial(ctx, y) {
   const steps = [
     ['1', 'MOVE & GAMBIT on the network', 'Crit + chain kill = GAMBIT, refund 1 AP'],
-    ['2', 'PUSH enemies', 'Shove them out of their telegraphs'],
-    ['3', 'BLOOM to grow & heal', 'Fill the meter with good deeds'],
+    ['2', 'PUSH enemies', 'Shove them out of their telegraphs — even the boss cross'],
+    ['3', 'BLOOM, draft a relic (turn 4)', 'Survive the Ember Tyrant boss on turn 7'],
   ];
   ctx.fillStyle = PANEL_BG;
   roundRect(ctx, PANEL_X, y, PANEL_W, 118, 10);
@@ -868,7 +960,11 @@ function drawBottomBar(ctx, state, ui, buttons) {
   }
   text(ctx, state.bloom + '/6', 416, y + 16, 16, DIM, 'left', 700);
   text(ctx, 'Nodes ' + nodes + '/4  Kills ' + state.neutralized + '  Gambits ' + (state.gambits || 0), 486, y + 16, 16, DIM, 'left', 700);
-  text(ctx, 'Click select/move/attack · Tab cycle · Space end turn', 760, y + 16, 14.5, DIM, 'left', 600);
+  if (state.relic) {
+    text(ctx, RELICS[state.relic].icon + ' ' + RELICS[state.relic].name, 760, y + 16, 16, GOLD, 'left', 900);
+  } else {
+    text(ctx, 'Click select · Tab cycle · Space end turn', 760, y + 16, 14.5, DIM, 'left', 600);
+  }
   const small = [
     { id: 'mute', label: ui.muted ? '🔇 M' : '🔊 M' },
     { id: 'restart', label: '↻ R' },
@@ -951,11 +1047,13 @@ export function render(ctx, state, ui, time) {
   }
 
   // Right panel stack.
-  drawTurnStrip(ctx, state, ui);
-  let y = BOARD_Y + 74;
+  const stripH = drawTurnStrip(ctx, state, ui);
+  let y = BOARD_Y + stripH + 8;
   const forecastTarget = state.units.find(u => u.id === ui.forecastId && u.hp > 0) || null;
   if (state.phase === 'won' || state.phase === 'lost') {
     y = drawScoreCard(ctx, state, y) + 10;
+  } else if (state.relicChoice) {
+    y = drawRelicChoice(ctx, state, y, buttons) + 10;
   } else if (ui.pushPreview && forecastTarget) {
     y = drawPushCard(ctx, state, forecastTarget, ui.pushPreview, y) + 10;
   } else if (selected && forecastTarget && forecastTarget.side === 'enemy') {
@@ -982,14 +1080,14 @@ export function render(ctx, state, ui, time) {
 
   // End turn button (becomes Play Again once the game is decided).
   const gameOver = state.phase === 'won' || state.phase === 'lost';
-  const canEnd = (state.phase === 'player' && !ui.busy) || gameOver;
+  const canEnd = ((state.phase === 'player' && !ui.busy) || gameOver) && !state.relicChoice;
   ctx.fillStyle = canEnd ? '#1f9d63' : 'rgba(70, 90, 82, 0.6)';
   roundRect(ctx, PANEL_X, endTurnY, PANEL_W, 58, 12);
   ctx.fill();
   ctx.strokeStyle = canEnd ? '#53ff8a' : 'rgba(255,255,255,0.2)';
   ctx.lineWidth = 3;
   ctx.stroke();
-  text(ctx, gameOver ? '↻ PLAY AGAIN  (R)' : state.phase === 'enemy' ? 'ENEMY PHASE…' : 'END TURN  ⏎',
+  text(ctx, gameOver ? '↻ PLAY AGAIN  (R)' : state.relicChoice ? 'DRAFT A RELIC FIRST ↑' : state.phase === 'enemy' ? 'ENEMY PHASE…' : 'END TURN  ⏎',
     PANEL_X + PANEL_W / 2, endTurnY + 29, 26, canEnd ? '#ffffff' : '#8aa89a', 'center', 900);
   buttons.push({ id: gameOver ? 'restart' : 'end-turn', x: PANEL_X, y: endTurnY, w: PANEL_W, h: 58, enabled: canEnd });
 

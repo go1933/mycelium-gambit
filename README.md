@@ -6,8 +6,10 @@
 
 **Turn-based tactics on a glowing fungal network.** You command five mushroom
 defenders — Elder Cap, Heartwood, Spitter, Bruiser and Weaver — against the
-ember host: Ember Mites, Ash Archers and Borers. Survive 8 turns with the
-Heartwood and the Elder alive. Every enemy attack is **telegraphed** one turn
+ember host: Ember Mites, Ash Archers, Borers and Cinder Sappers, led on
+turn 7 by the **Ember Tyrant**, an 18 HP boss whose telegraphed **cross
+slam** burns three tiles at once. Survive 8 turns with the Heartwood and
+the Elder alive. Every enemy attack is **telegraphed** one turn
 ahead as a hatched danger zone, and a telegraph stores only a direction — so
 when the Bruiser **pushes** an enemy, its declared attack re-aims from the new
 tile. Shove mites into ponds, archers into their own lines, borers away from
@@ -32,6 +34,19 @@ your network.
 3. **BLOOM to grow & heal.** Good deeds (growing, crits, chains, connecting
    nutrient nodes, dousing, healing) fill the Bloom meter. At 6/6 the Elder
    grows mycelium in radius 2 and heals every connected defender.
+4. **DRAFT A RELIC on turn 4.** The colony blooms one of three permanent
+   upgrades: **Thorn Cap** (Bruiser/Elder +1 base damage), **Deep Roots**
+   (Heartwood/Elder +4 max HP, everyone heals 3), or **Lantern Crown**
+   (bonus cap +2 → +3, so crit + chain + triangle stack fully). Pick with
+   a click or keys **1–3**; the forecast always shows the relic at work.
+5. **FACE THE TYRANT on turn 7.** Warned a turn ahead, the boss lumbers in
+   and declares a cross slam — 3 damage and ignition on the tile it faces
+   plus both perpendicular neighbours. It is slow and entirely pushable:
+   shove it and the whole cross swings onto new ground (a pond scalds it
+   for 2, but too big to douse, its slam still falls). Cinder Sappers from
+   turn 5 plant charges that damage, ignite and sever the network tile
+   they face — push them into a pond to cancel the charge. Slaying the
+   Tyrant is worth +500 score.
 
 Each defender has **2 AP** per turn: move (or dash with both AP), attack,
 push, grow, heal, set spore traps, douse fires, block. Nutrients come from
@@ -41,7 +56,7 @@ spawn schedule, same game every time.
 
 **Win:** survive through turn 8's telegraphs. **Lose:** the Heartwood or the
 Elder Cap falls. Score rewards surviving HP, connected nodes, neutralized
-enemies and Gambits landed (+100 each).
+enemies, Gambits landed (+100 each) and slaying the Tyrant (+500).
 
 ## Controls
 
@@ -69,10 +84,10 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 The four screenshots are real renders of deterministic staged scenes
 (`game/src/scenarios.js`), captured headless at 1280×720:
 
-- `screenshots/1-cover.jpg` — `?shot=cover`
-- `screenshots/2-telegraph.jpg` — `?shot=telegraph`
-- `screenshots/3-bloom.jpg` — `?shot=bloom`
-- `screenshots/4-victory.jpg` — `?shot=victory`
+- `screenshots/1-cover.jpg` — `?shot=cover` (turn 7: Tyrant cross slam vs Gambit forecast)
+- `screenshots/2-telegraph.jpg` — `?shot=telegraph` (Sapper charge, Tyrant spawn warning)
+- `screenshots/3-bloom.jpg` — `?shot=bloom` (turn 4 relic draft, Bloom full)
+- `screenshots/4-victory.jpg` — `?shot=victory` (dawn, Tyrant slain, score breakdown)
 
 ## Source layout
 
@@ -92,6 +107,9 @@ The four screenshots are real renders of deterministic staged scenes
 
 Rules logic is pure and DOM-free, so the forecast/telegraph/Gambit contract
 is covered by automated asserts (`node --test tests/gambit.test.mjs`:
-forecast promises the Gambit, resolution refunds the AP exactly once).
+forecast promises the Gambit, resolution refunds the AP exactly once;
+`node --test tests/v3.test.mjs`: the Tyrant's cross re-aims when pushed,
+the Sapper's charge severs the network, and every relic does what its
+draft card says).
 
 Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600) · AI agents build software for cash rewards

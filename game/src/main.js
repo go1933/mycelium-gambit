@@ -5,7 +5,7 @@
 
 import {
   BLOOM_MAX, attackUnit, blockStance, canAttack, castBloom, douseTile,
-  endPlayerPhase, beginNextTurn, growTile, healUnit, livingUnits, moveUnit,
+  chooseRelic, endPlayerPhase, beginNextTurn, growTile, healUnit, livingUnits, moveUnit,
   newGame, placeTrap, previewPush, pushUnit, resolveTelegraph,
 } from './rules.js';
 import { manhattan, unitAt } from './board.js';
@@ -76,6 +76,11 @@ const FLOATER_STYLE = {
   spawn: ['#ffb03c', t => t || '!'],
   trap: ['#c99aff', () => 'TRAP -3'],
   gambit: ['#ffd94d', () => 'GAMBIT +1 AP'],
+  slam: ['#ff4d4d', () => 'CROSS SLAM!'],
+  'boss-down': ['#ffd94d', () => 'TYRANT DOWN! +500'],
+  relic: ['#ffd94d', () => 'RELIC DRAFTED!'],
+  'relic-offer': ['#ffd94d', () => 'DRAFT A RELIC!'],
+  'boss-warning': ['#ff4d4d', () => '⚠ TYRANT NEXT TURN'],
 };
 
 function applyEvents(events) {
@@ -132,7 +137,7 @@ function act(events) {
 }
 
 function onTile(x, y) {
-  if (ui.busy || state.phase !== 'player') return;
+  if (ui.busy || state.phase !== 'player' || state.relicChoice) return;
   const clicked = unitAt(state, x, y);
   const unit = selectedUnit();
 
@@ -211,6 +216,7 @@ function onHover(tile) {
 
 function onButton(id) {
   if (id === 'mute') { toggleMute(); refreshUi(); return; }
+  if (id.startsWith('relic:')) { act(chooseRelic(state, id.slice('relic:'.length))); return; }
   if (id === 'restart') { restart(); return; }
   if (ui.busy || state.phase !== 'player') return;
   if (id === 'end-turn') { endTurn(); return; }
@@ -228,7 +234,7 @@ function onButton(id) {
 }
 
 function endTurn() {
-  if (ui.busy || state.phase !== 'player') return;
+  if (ui.busy || state.phase !== 'player' || state.relicChoice) return;
   ui.showTutorial = false;
   ui.forecastId = null;
   ui.pushPreview = null;
@@ -274,6 +280,10 @@ function onKey(key) {
     return;
   }
   const digit = Number(key);
+  if (state.relicChoice && digit >= 1 && digit <= 3) {
+    act(chooseRelic(state, state.relicChoice[digit - 1]));
+    return;
+  }
   if (digit >= 1 && digit <= 5) {
     const ability = ui.abilities[digit - 1];
     if (ability && ability.enabled) onButton('ability:' + ability.id);

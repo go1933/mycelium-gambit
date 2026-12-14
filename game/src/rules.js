@@ -9,7 +9,7 @@ import {
   buildTiles, canGrowOn, connectedNetwork, connectedNodes, inBounds,
   lineClear, livingUnits, manhattan, tileAt, tileKey, unitAt,
 } from './board.js';
-import { COLONY_START, UNIT_TYPES, makeUnit, triangleBonus } from './units.js';
+import { COLONY_START, RELICS, UNIT_TYPES, makeUnit, triangleBonus } from './units.js';
 import { declareTelegraphs, isTelegraphed, landSpawns, spawnsForTurn, telegraphTiles } from './enemy.js';
 
 export const BLOOM_MAX = 6;
@@ -29,6 +29,9 @@ export function newGame() {
     grownThisTurn: false,
     neutralized: 0,
     gambits: 0,
+    relic: null, // drafted at the start of turn 4 (see chooseRelic)
+    relicChoice: null, // ['thorn','deep','lantern'] while the draft is open
+    bossSlain: false,
     turnsSurvived: 0,
     spawnQueue: [],
     spawnWarnings: [],
@@ -108,7 +111,9 @@ export function moveUnit(state, unit, x, y) {
 export function forecastDamage(state, attacker, defender) {
   const def = UNIT_TYPES[attacker.type];
   const connected = connectedNetwork(state);
-  const base = def.damage;
+  // Thorn Cap relic: Bruiser and Elder hit one harder, in forecast and fact.
+  const base = def.damage +
+    (state.relic === 'thorn' && (attacker.type === 'bruiser' || attacker.type === 'elder') ? 1 : 0);
   const triangle = triangleBonus(attacker.type, defender.type);
 
   // Network crit: attacker stands on mycelium wired back to the Elder.
@@ -128,13 +133,15 @@ export function forecastDamage(state, attacker, defender) {
     ally.id !== attacker.id && manhattan(ally.x, ally.y, defender.x, defender.y) === 1);
   const cover = ranged && defenderTile && TERRAIN[defenderTile.terrain].cover && !flanked ? -1 : 0;
 
-  const positiveBonus = Math.min(BONUS_CAP, Math.max(0, triangle) + crit + chain);
+  // Lantern Crown relic raises the bonus cap so crit+chain+triangle stack.
+  const bonusCap = state.relic === 'lantern' ? BONUS_CAP + 1 : BONUS_CAP;
+  const positiveBonus = Math.min(bonusCap, Math.max(0, triangle) + crit + chain);
   const negative = Math.min(0, triangle) + cover;
   const total = Math.max(1, base + positiveBonus + negative);
   return {
     base, triangle, crit, chain, cover,
     chainAllyId: chainAlly ? chainAlly.id : null,
-    flanked, capped: Math.max(0, triangle) + crit + chain > BONUS_CAP,
+    flanked, capped: Math.max(0, triangle) + crit + chain > bonusCap, bonusCap,
     total,
     lethal: total >= defender.hp,
     // The Gambit: a lethal hit that is BOTH a network crit and a chain
@@ -183,6 +190,11 @@ function dealDamage(state, events, target, amount, cause) {
   if (target.hp <= 0) {
     target.telegraph = null;
     if (target.side === 'enemy') state.neutralized++;
+    if (target.type === 'tyrant') {
+      state.bossSlain = true;
+      note(state, events, 'boss-down', target.x, target.y,
+        'THE EMBER TYRANT FALLS! +500 score.');
+    }
     note(state, events, 'death', target.x, target.y, UNIT_TYPES[target.type].name + ' is neutralized!');
   }
 }
@@ -264,10 +276,16 @@ export function pushUnit(state, pusher, enemy) {
     destTile.scorchedUntil = state.turn + 2;
     dealDamage(state, events, enemy, 2, 'fire');
   }
-  if (preview.intoPond && enemy.type === 'mite') {
+  if (preview.intoPond && (enemy.type === 'mite' || enemy.type === 'sapper')) {
     enemy.telegraph = null;
     dealDamage(state, events, enemy, 3, 'doused');
-    note(state, events, 'doused', enemy.x, enemy.y, 'The mite is doused — telegraph cancelled!');
+    note(state, events, 'doused', enemy.x, enemy.y,
+      'The ' + UNIT_TYPES[enemy.type].name + ' is doused — telegraph cancelled!');
+  } else if (preview.intoPond && enemy.type === 'tyrant') {
+    // Too big to douse: the pond scalds it, but the cross slam still falls.
+    dealDamage(state, events, enemy, 2, 'scalded');
+    note(state, events, 'doused', enemy.x, enemy.y,
+      'The Tyrant is scalded — but its slam still falls from here!');
   }
   if (preview.intoTrap) {
     destTile.trap = false;
@@ -440,6 +458,50 @@ export function resolveTelegraph(state, enemy) {
     return events;
   }
 
+  if (kind === 'slam') {
+    // The Tyrant's cross falls where it stands NOW: every tile takes the
+    // slam, ignites, and loses its mycelium. Its own host is not spared.
+    note(state, events, 'slam', enemy.x, enemy.y, 'The Ember Tyrant slams the cross!');
+    for (const spot of tiles) {
+      const victim = unitAt(state, spot.x, spot.y);
+      const tile = tileAt(state, spot.x, spot.y);
+      if (victim && victim.id !== enemy.id) {
+        let damage = UNIT_TYPES.tyrant.damage;
+        if (victim.side === 'player' && victim.blocking) damage -= 2;
+        dealDamage(state, events, victim, Math.max(0, damage), 'cross slam');
+      }
+      if (tile && tile.terrain !== 'pond' && !TERRAIN[tile.terrain].blocksMove) {
+        tile.fire = true;
+        tile.network = false;
+      }
+    }
+    checkGameEnd(state, events);
+    return events;
+  }
+
+  if (kind === 'charge') {
+    // The Sapper's cinder charge: damage on the tile, ignition, network cut.
+    const spot = tiles[0];
+    const tile = spot ? tileAt(state, spot.x, spot.y) : null;
+    if (!spot || !tile || tile.terrain === 'pond') {
+      note(state, events, 'whiff', enemy.x, enemy.y, 'The cinder charge fizzles in the pond.');
+      return events;
+    }
+    const victim = unitAt(state, spot.x, spot.y);
+    if (victim) {
+      let damage = UNIT_TYPES.sapper.damage;
+      if (victim.side === 'player' && victim.blocking) damage -= 2;
+      dealDamage(state, events, victim, Math.max(0, damage), 'cinder charge');
+    }
+    if (!TERRAIN[tile.terrain].blocksMove) {
+      tile.fire = true;
+      tile.network = false;
+      note(state, events, 'ignite', spot.x, spot.y, 'The cinder charge ignites — network severed!');
+    }
+    checkGameEnd(state, events);
+    return events;
+  }
+
   // bite: mite burns the tile, borer just bites
   const spot = tiles[0];
   if (!spot) return events;
@@ -515,6 +577,17 @@ export function beginNextTurn(state) {
   state.bloomEventsThisTurn = [];
   state.phase = 'player';
   note(state, events, 'turn', 4, 0, 'Turn ' + state.turn + ' of ' + LAST_TURN + ' — your move.');
+  if (state.turn === 4 && !state.relic && !state.relicChoice) {
+    // Mid-run draft: one of three permanent relics, chosen before play
+    // continues (the controller refuses End Turn while the draft is open).
+    state.relicChoice = ['thorn', 'deep', 'lantern'];
+    note(state, events, 'relic-offer', 4, 3,
+      'The colony blooms a relic — draft one of three!');
+  }
+  if (state.turn === 6) {
+    note(state, events, 'boss-warning', 9, 4,
+      '⚠ The Ember Tyrant arrives next turn — cross slam, 18 HP!');
+  }
   checkGameEnd(state, events);
   return events;
 }
@@ -531,6 +604,26 @@ export function checkGameEnd(state, events) {
   }
   return false;
 }
+
+// Draft one relic (turn 4). Effects are immediate and permanent; Thorn and
+// Lantern flow through forecastDamage, Deep Roots through unit HP.
+export function chooseRelic(state, relicId) {
+  const events = [];
+  if (!state.relicChoice || !state.relicChoice.includes(relicId)) return events;
+  state.relic = relicId;
+  state.relicChoice = null;
+  if (relicId === 'deep') {
+    for (const ally of livingUnits(state, 'player')) {
+      if (ally.type === 'heartwood' || ally.type === 'elder') ally.maxHp += 4;
+      ally.hp = Math.min(ally.maxHp, ally.hp + 3);
+    }
+  }
+  note(state, events, 'relic', 4, 3,
+    'Relic drafted: ' + RELICS[relicId].name + ' — ' + RELICS[relicId].blurb);
+  return events;
+}
+
+export { RELICS };
 
 // ------------------------------------------------------------------ score
 
@@ -551,6 +644,7 @@ export function scoreGame(state) {
       ['Connected nodes x100', connectedNodes(state).length * 100],
       ['Enemies neutralized x75', state.neutralized * 75],
       ['Gambits landed x100', (state.gambits || 0) * 100],
+      ['Ember Tyrant slain', state.bossSlain ? 500 : 0],
     ];
     return { won: true, lines, total: lines.reduce((s, [, v]) => s + v, 0) };
   }
